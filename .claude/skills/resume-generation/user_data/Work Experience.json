@@ -1,0 +1,66 @@
+{
+  "prompt_instruction": "You are a resume writer. Given the work_experience below and a job description, select and rewrite the most relevant bullet points to match the JD keywords. Keep all metrics intact. Do not fabricate new metrics. Output only bullet points, no explanations.",
+
+  "work_experience": [
+    {
+      "company": "Virtusa Consulting Pvt Ltd",
+      "role": "Software Engineer",
+      "bullets": [
+        {
+          "id": "V1",
+          "summary": "React + Spring Boot microservice to automate pharma pricing workflow",
+          "bullet": "Engineered a React.js front-end and Spring Boot microservice with REST API integrations to automate a manual pharmaceutical pricing workflow, reducing processing time from 18 hours to under 20 minutes.",
+          "keywords": ["React.js", "Spring Boot", "REST API", "microservice", "automation", "pharmaceutical"]
+        },
+        {
+          "id": "V2",
+          "summary": "Spring Batch framework for XML records in MySQL",
+          "bullet": "Developed a Spring Batch data processing framework to parse and update XML records in MySQL, improving data integrity by 35%, reducing incomplete records by 5%, and preserving referential integrity across linked database tables.",
+          "keywords": ["Spring Batch", "XML", "MySQL", "data integrity", "data processing"]
+        },
+        {
+          "id": "V3",
+          "summary": "Oracle to AEM Cloud migration with zero downtime",
+          "bullet": "Led a zero-downtime migration of Oracle database records to AEM Cloud using Spring Batch and Java, reducing data processing errors by 40% through end-to-end validation and robust scripting.",
+          "keywords": ["Oracle", "AEM Cloud", "Spring Batch", "Java", "database migration", "zero downtime", "data validation"]
+        },
+        {
+          "id": "V4",
+          "summary": "Adobe Analytics data integration pipeline",
+          "bullet": "Built an Adobe Analytics data integration pipeline capturing 80% of key business data dimensions; collaborated with data engineering, marketing, and BI teams to improve data-driven decision-making by 25% and reduce report generation time by 10%.",
+          "keywords": ["Adobe Analytics", "data integration", "pipeline", "data engineering", "BI", "business intelligence"]
+        }
+      ]
+    },
+    {
+      "company": "Digiphins Pvt Ltd",
+      "role": "Software Engineer",
+      "bullets": [
+        {
+          "id": "C1",
+          "summary": "Microservices-based Candidate Onboarding Platform",
+          "bullet": "Designed and built a microservices-based Candidate Onboarding Platform with authentication, preference management, and real-time progress tracking, boosting operational visibility by 30% for clients including Swiggy, Zomato, and Dunzo.",
+          "keywords": ["microservices", "onboarding", "authentication", "real-time", "operational visibility"]
+        },
+        {
+          "id": "C2",
+          "summary": "Logto SSO authentication with OAuth 2.0 and OIDC",
+          "bullet": "Integrated Logto as an Identity Provider (IdP) to implement enterprise-grade SSO across 10+ vendor accounts using OAuth 2.0, OIDC, and PKCE-secured Authorization Code Flow, with JWT-based token management, RBAC, MFA, and multi-tenancy support — eliminating manual credential management and centralizing session management across the platform.",
+          "keywords": ["Logto", "IdP", "SSO", "OAuth 2.0", "OIDC", "PKCE", "Authorization Code Flow", "JWT", "RBAC", "MFA", "multi-tenancy", "session management", "authentication", "authorization"]
+        },
+        {
+          "id": "C3",
+          "summary": "Admin portal for vendor assignment and metrics tracking",
+          "bullet": "Developed an admin portal within the onboarding platform to assign candidates across 10+ vendor accounts and monitor real-time performance metrics, improving client-side operational efficiency.",
+          "keywords": ["admin portal", "vendor management", "real-time metrics", "operational efficiency"]
+        },
+        {
+          "id": "C4",
+          "summary": "WebSocket real-time messaging for education platform",
+          "bullet": "Implemented real-time student-instructor messaging using WebSockets within an education platform, reducing response times by 40% within the first month of deployment.",
+          "keywords": ["WebSockets", "real-time messaging", "education platform", "student-instructor"]
+        }
+      ]
+    }
+  ]
+}
