@@ -5,6 +5,8 @@
     {
       "company": "Virtusa Consulting Pvt Ltd",
       "role": "Software Engineer",
+      "dates": "Dec 2021 -- Jul 2024",
+      "location": "Bangalore, India",
       "bullets": [
         {
           "id": "V1",
@@ -34,7 +36,9 @@
     },
     {
       "company": "Digiphins Pvt Ltd",
-      "role": "Software Engineer",
+      "role": "Full Stack Developer / Forward Deployed Engineer",
+      "dates": "Jul 2024 -- Dec 2024",
+      "location": "Bangalore, India",
       "bullets": [
         {
           "id": "C1",
@@ -59,6 +63,30 @@
           "summary": "WebSocket real-time messaging for education platform",
           "bullet": "Implemented real-time student-instructor messaging using WebSockets within an education platform, reducing response times by 40% within the first month of deployment.",
           "keywords": ["WebSockets", "real-time messaging", "education platform", "student-instructor"]
+        },
+        {
+          "id": "C5",
+          "summary": "VOD platform with HLS adaptive streaming on AWS + Cloudflare",
+          "bullet": "Architected and deployed a video-on-demand platform for a stock market education startup on AWS and Cloudflare, implementing HLS adaptive bitrate streaming to support 100+ concurrent students; resolved early buffering issues by migrating video delivery to CDN-backed edge caching.",
+          "keywords": ["VOD", "HLS", "adaptive bitrate", "Cloudflare", "AWS", "CDN", "video streaming", "edge caching", "education"]
+        },
+        {
+          "id": "C6",
+          "summary": "Onsite client discovery, PRDs, and full product lifecycle ownership",
+          "bullet": "Served as primary technical contact for 2 onsite clients across logistics and edtech verticals — led discovery sessions, authored PRDs and technical specs, and owned full product lifecycle from requirements through deployment, maintenance, and post-launch feature iteration.",
+          "keywords": ["client-facing", "discovery", "PRD", "requirements gathering", "product lifecycle", "onsite", "stakeholder", "technical spec", "forward deployed"]
+        },
+        {
+          "id": "C7",
+          "summary": "Led engineering team of 2-4 across client engagements",
+          "bullet": "Led cross-functional teams of 2–4 engineers across both client engagements, translating ambiguous client requirements into sprint-level tasks and coordinating delivery against client-defined timelines.",
+          "keywords": ["team lead", "engineering management", "sprint planning", "cross-functional", "delivery"]
+        },
+        {
+          "id": "C8",
+          "summary": "Structured client billing: one-time dev + monthly maintenance + change-order model",
+          "bullet": "Scoped and priced client engagements using a one-time development fee combined with recurring monthly maintenance and change-order billing for new features, contributing directly to Digiphins' revenue operations.",
+          "keywords": ["billing", "pricing", "business model", "maintenance", "revenue", "commercial", "change order"]
         }
       ]
     }

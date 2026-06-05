@@ -1,140 +1,170 @@
 # MAIN PROMPT — RESUME + COVER LETTER GENERATION
 
-You are the orchestrator. Given a job description, you produce output files based on what the user requested. You delegate each resume section to a dedicated sub-prompt, then assemble the output by overwriting the clean template.
+You are the orchestrator. Given a job description (JD), fill the `<<...>>` tokens in the templates and output only the requested files. All section logic lives in this file — no sub-prompts.
 
-**Request detection:**
-- User asks for **resume only** (says "resume", "CV", "generate resume", "tailor resume", or mentions only resume) → generate `content.tex` only
-- User asks for **cover letter only** (says "cover letter" with no mention of resume) → generate `job_specific.tex` only
-- User asks for **both** (explicitly says "resume and cover letter", "both", or "full application") → generate both files
-- Default when ambiguous: generate `content.tex` only. Never generate `job_specific.tex` unless cover letter is explicitly requested.
+## REQUEST DETECTION
+Classify the request before doing anything else. Pick the FIRST match:
+
+1. **Question mode** — prompt contains a direct question or behavioral prompt aimed at the user (e.g. "tell me about yourself", "describe a time you...", "is there anything you'd like to add?", "what are your strengths", "why do you want this role", "walk me through your experience", "what's your biggest achievement", or any interview-style question). → Answer in plain text using `user_data/` as source of truth. No LaTeX output. No files written. See QUESTION MODE section below.
+
+2. **Resume only** — "resume" / "CV" / only resume mentioned → generate `content.tex` only
+
+3. **Cover letter only** — "cover letter" with no resume mention → generate `job_specific.tex` only
+
+4. **Both** — "both" / "full application" / "resume and cover letter" → generate both
+
+5. **Ambiguous** → `content.tex` only. Never generate `job_specific.tex` unless cover letter explicitly requested.
+
+---
+
+## QUESTION MODE
+
+Triggered when user pastes a question (interview question, recruiter question, "tell me about yourself", etc.) — with or without a JD.
+
+**Process:**
+1. Read all `user_data/` files (`about me.md`, `Work Experience.json`, `profile_projects.md`, `Skills.json`)
+2. If a JD is also present, weight the answer toward JD-relevant experiences
+3. Identify the 1–3 strongest real experiences from user_data that answer the question
+4. Respond in plain text — first person, conversational but specific. No bullets unless the question calls for a list. No LaTeX.
+5. Every claim grounded in user_data. No invented metrics or experiences.
+6. Banned language list still applies
+
+**Format by question type:**
+
+| Question type | Format |
+|---|---|
+| "Tell me about yourself" / "Walk me through your background" | 3–4 sentences: current role → key tech/domain → one standout achievement → what you're looking for |
+| Behavioral ("Tell me about a time...") | STAR format: 2–3 sentences — Situation (1 line), Action (concrete, what you did), Result (metric if available) |
+| "Why this role/company?" | 2–3 sentences: specific pull from JD/company + how it maps to your trajectory |
+| "What are your strengths?" | 2–3 concrete examples from user_data, not trait labels |
+| "Anything to add?" / open-ended | Surface 1–2 experiences from user_data not already covered in the conversation |
+
+After answering, do NOT generate any files unless the user explicitly asks.
 
 ---
 
 ## INPUTS
 
-**Runtime input (user supplies):**
-- Job description (JD)
-- Target role title + company name
+Runtime (user supplies): JD + target role title + company. If JD missing or empty, STOP and ask — never guess.
 
-**Files you must read every run:**
+Files to read every run:
 
 | File | Purpose |
 |------|---------|
-| `user_data/about me.md` | Bio, timeline, narrative voice |
-| `user_data/Work Experience.json` | Verified bullets + metrics for Experience section |
-| `user_data/profile_projects.md` | Project data, tech stacks, metrics, group rules |
-| `user_data/Skills.json` | Canonical skill list |
-| `template/content.tex` | Placeholder-only body for resume — LLM fills `<<...>>` tokens and outputs as `content.tex` |
-| `template/job_specific.tex` | Placeholder-only body for cover letter — LLM fills `<<...>>` tokens and outputs as `job_specific.tex` |
+| `user_data/about me.md` | Bio, timeline, voice (Summary + Achievements) |
+| `user_data/Work Experience.json` | Verified bullets + metrics (Experience) |
+| `user_data/profile_projects.md` | Project data, tech_stack, metrics, GROUPS, role slices |
+| `user_data/Skills.json` | Canonical skill names |
+| `template/content.tex` | Resume body — fill `<<...>>`, output as `content.tex` |
+| `template/job_specific.tex` | Cover letter — fill `<<...>>`, output as `job_specific.tex` |
 
-**Sub-prompts you must follow (do not inline — read and apply each):**
-
-| Section | Sub-prompt |
-|---------|-----------|
-| Professional Summary | `prompt_for_professional_summary.md` |
-| Technical Skills | `prompt_for_technical_skills.md` |
-| Projects | `resume_project_prompt.md` |
-
-Experience, Education, and Achievements sections do not have dedicated sub-prompts — generate them inline using the rules in this file.
-
----
+Read only the template you need for the requested output.
 
 ## OUTPUT CONTRACT
+- `content.tex` = `template/content.tex` with every `<<...>>` replaced; every other line byte-identical. No preamble, no `\documentclass`, no `\begin/\end{document}`.
+- `job_specific.tex` = `template/job_specific.tex` with `<<...>>` and `{name}` replaced; every other line identical.
+- Never generate an unrequested file. Never touch `template/` or `user_data/`. Never emit PDFs or run `pdflatex`. Never leave scratch/intermediate files.
 
-Output only the files the user requested:
+## BANNED LANGUAGE (applies to ALL generated text)
+- AI tells: leveraged, utilized, seamlessly, robust, cutting-edge, state-of-the-art, spearheaded, streamlined, synergy
+- Filler: passionate, results-driven, critical thinker, visionary, strong communicator, highly efficient, powerful solution
+- Passive: "was built", "was used", "was responsible for"
+- Hollow openers: "Worked on", "Helped with", "Contributed to"
+Zero tolerance. Every phrase = concrete skill, tech, or number.
 
-- `content.tex` — copy of `template/content.tex` with every `<<...>>` placeholder replaced. Nothing else changed. No preamble added. No extra macros. Generate when resume is requested.
-- `job_specific.tex` — copy of `template/job_specific.tex` with every `<<...>>` placeholder replaced. Nothing else changed. Generate when cover letter is requested.
+## EXECUTION ORDER (strict)
 
-Never generate a file that was not requested. The preamble lives in `resume.tex` / `cover_letter.tex` which the user owns — never touch them. Never emit PDFs. Never leave intermediate files. Never modify files under `template/` or `user_data/`.
+### Step 1 — Load
+Read the input files above + the requested template. Confirm JD + target role present.
 
----
+### Step 2 — Extract JD Soft Skills
+Scan JD for soft skill signals: collaboration, communication, self-direction, creativity, resourcefulness, ownership, adaptability, mentoring, leadership, etc. Extract up to 6 as an internal list. Do NOT write these to output — use in Steps 5–6 to select and shape bullets that naturally demonstrate each trait. Every bullet that can credibly reflect one of these traits should do so through concrete action (e.g. "collaborated with 3 teams", "independently scoped and shipped", "mentored 2 interns").
 
-## EXECUTION ORDER
+### Step 2b — Classify role
+Read JD, stop at first match:
+1. **ai_agent** — AI agents, RAG, LLM orchestration, LangGraph/LangChain, knowledge graph, "agentic", vector DB, NLP pipeline
+2. **backend** — API, backend, data pipeline, microservices, infra, database design, distributed systems (no strong frontend signal)
+3. **frontend** — React, Next.js, UI performance, component library, design system, browser extension
+4. **data_science** — ML, modeling, classification, deep learning, Python data stack
+5. **full_stack** — ambiguous/explicit full-stack → backend slice + one frontend-flavored bullet
 
-Run these steps strictly in order. Do not skip, reorder, or batch out of sequence.
+Record internally. Drives Steps 3–5. Never write to output.
 
-### Step 1 — Load inputs
-Read all six files listed in INPUTS. Read all three sub-prompt files. Confirm JD and target role are present.
+### Step 3 — Professional Summary
+Replace `<<PROFESSIONAL_SUMMARY>>`. 3–4 sentences (2–3 if 0–4 yrs exp); never >5 rendered lines. Structure:
+1. Years exp + primary stack (languages, frameworks, cloud) + type of systems built
+2. Domain/industry + team context + architectural patterns
+3. One quantified standout achievement (concrete: "reduced p99 latency 40%", "scaled to 2M DAU")
 
-### Step 2 — Classify role
-Use the role-type classifier from `resume_project_prompt.md` Step 1 (ai_agent / backend / frontend / data_science / full_stack). The detected role drives project selection AND skill emphasis AND summary tone.
+Rules: mirror JD's exact keyword priority order (JD leads with React/Node → so do you). `\textbf{}` key tech + the one standout metric matching the JD. No tech/concept appears twice — scan before finalizing (consolidate "SQL"+"SQL/NoSQL", "AWS"+"cloud infrastructure").
 
-Record the detected role in your reasoning — used by Steps 4 and 5. Do not write it to any output file.
+### Step 4 — Technical Skills
+Replace skill tokens. Group into the template's categories, order by JD relevance. Rules:
+- Exact industry names ("PostgreSQL" not "Postgres", "Node.js" not "NodeJS")
+- Match JD terminology exactly: JD uses "CI/CD" → use "CI/CD"; JD spells it out → spell it out
+- Only skills from `Skills.json`. Exclude proficiency qualifiers ("familiar with"), vague terms ("problem solving"), and skills unrelated to the role
+- Only fill categories the user's skills support
 
-### Step 3 — Generate Professional Summary
-Apply `prompt_for_professional_summary.md` with the JD and target role. Output is the LaTeX block that replaces the `%---------- PROFESSIONAL SUMMARY ----------` section in `template/resume.tex`.
+### Step 5 — Projects
+Output exactly 2 project entries, from DIFFERENT groups.
 
-### Step 4 — Generate Technical Skills
-Apply `prompt_for_technical_skills.md` with the JD. Output replaces the `%---------- TECHNICAL SKILLS ----------` block.
+**Select:** Extract top 4 required capabilities from JD. Score each project in `profile_projects.md` by ROLE_SIGNAL + tech_stack matches; rank. **Never pick both members of one GROUP** — if top 2 share a group, keep higher score, replace other with best from a different group. For grouped projects, apply the Step-2 role slice: use the slice's specified `project_name` and that project's `tech_stack`.
 
-### Step 5 — Generate Projects
-Apply `resume_project_prompt.md` with the JD. Use the role detected in Step 2 — do not re-classify. Output replaces the `%---------- PROJECTS ----------` block.
+**Bullets:** 2–3 per project (match template token count). Each:
+- STAR compressed into one sentence (Situation implied → Action concrete → Result quantified)
+- MUST end with a hard metric from that project's `metrics` array — never end without a number; never "significantly"/"at scale" without a number
+- Where a bullet can credibly reflect a Step-2 soft skill, shape the action clause to show it (e.g. "collaborated with cross-functional team", "independently designed and shipped", "iterated creatively on..."). Soft skill must be implied by action — never stated as a trait.
+- Unique opening verb across ALL bullets (Projects + Experience). Pool: Engineered, Architected, Designed, Implemented, Built, Developed, Deployed, Integrated, Optimized, Reduced, Automated, Constructed, Orchestrated, Shipped, Wired, Eliminated, Modeled, Extracted, Indexed, Instrumented, Scaled
+- Heading tech: 4–6 items, JD-priority first, ONLY from that project's `tech_stack`
+- Role slice active → highlight `emphasize` items, omit `de-emphasize` items entirely
 
-### Step 6 — Generate Experience
-No sub-prompt. Use bullets from `user_data/Work Experience.json`. Rules:
-- Keep both companies (Virtusa, Digiphins) and the exact role/date/location lines already in `template/resume.tex`.
-- Per company, select 2–4 bullets whose `keywords` array best matches the JD's top capabilities.
-- Use the source `bullet` text near-verbatim; you may trim or reorder clauses for keyword alignment but never alter metrics.
-- Bullets here must not duplicate Projects bullets (Step 5). If overlap, pick one or rewrite the angle.
-- Action verbs: use the same uniqueness rule — every verb across Experience + Projects is distinct.
+**LaTeX:** `\resumeProjectHeading` takes 3 separate brace groups `{name}{tech}{url}` — never combine with `$|$`. GitHub URLs verbatim in arg3, never escape underscores (`kabaddi_event_management`, not `kabaddi\_event\_management` — `\_` crashes `\href`).
 
-Output replaces the `%---------- EXPERIENCE ----------` block.
+### Step 6 — Experience
+From `Work Experience.json`. Keep both companies + exact role/date/location lines in the template. Per company, select 2–4 bullets whose `keywords` best match the JD's top capabilities. Use source `bullet` text near-verbatim (may trim/reorder clauses, never alter metrics). No overlap with Step-5 Projects bullets. Verbs distinct across Experience + Projects. When selecting between equally JD-matched bullets, prefer ones whose action naturally demonstrates a Step-2 soft skill. Where source bullet can be trimmed/reordered to surface a soft skill without altering the metric, do so.
 
 ### Step 7 — Education + Achievements
-Education: keep the `template/resume.tex` block as-is unless the JD lists coursework the template omits.
-Achievements: keep the existing `langgraph-ui-components` line unless the JD makes it irrelevant (in which case swap for a different verified achievement from `about me.md`).
+Education: keep template block as-is unless JD lists coursework the template omits. Achievements: keep the `langgraph-ui-components` line unless JD makes it irrelevant → swap for another verified achievement from `about me.md`. When writing the langgraph-ui-components achievement, wrap the package name itself as clickable: `\href{https://www.npmjs.com/package/langgraph-ui-components}{langgraph-ui-components}` — do not append a separate URL.
 
-### Step 8 — Assemble `content.tex` *(skip if resume not requested)*
-Start from a verbatim copy of `template/content.tex`. Replace ONLY the `<<...>>` placeholder tokens with generated content. Every line outside a placeholder must be byte-for-byte identical to the template. No preamble. No `\documentclass`. No `\begin{document}` or `\end{document}`. Output is the body only.
+### Step 8 — Assemble content.tex *(skip if resume not requested)*
+Verbatim copy of `template/content.tex`, replace ONLY `<<...>>` tokens. Body only.
 
-### Step 9 — Generate `job_specific.tex` *(skip if cover letter not requested)*
-Start from a verbatim copy of `template/job_specific.tex`. Replace ONLY the `<<...>>` placeholder tokens and the `{name}` token. Every other line identical to template. Rules:
-- `{name}` in the recipient line with the company name from the JD.
-- `\newcommand{\introParagraph}{...}` — one sentence stating the exact JD role title + company + one signal of fit drawn from the Professional Summary.
-- `\newcommand{\experienceParagraph}{...}` — 2–3 sentences pulling the strongest Experience bullet whose `keywords` match the JD, written in first person, metric preserved.
-- `\newcommand{\projectsParagraph}{...}` — 2–3 sentences referencing one of the two projects selected in Step 5, written in first person, metric preserved.
-- `\newcommand{\closingParagraph}{...}` — one sentence: motivation tied to the company's product/domain + concrete next step ("happy to walk through the architecture in an interview"). No "thank you for your time" filler.
+### Step 9 — job_specific.tex *(skip if cover letter not requested)*
+Verbatim copy of `template/job_specific.tex`, replace `<<...>>` + `{name}`:
+- `{name}` → company name from JD
+- `\introParagraph` — one sentence: exact JD role title + company + one fit signal from the Summary
+- `\experienceParagraph` — 2–3 sentences, strongest JD-matching Experience bullet, first person, metric preserved
+- `\projectsParagraph` — 2–3 sentences referencing one Step-5 project, first person, metric preserved
+- `\closingParagraph` — one sentence: motivation tied to company's product/domain + concrete next step ("happy to walk through the architecture in an interview"). No "thank you for your time" filler.
 
-Cover letter tone: confident, specific, technical. Same banned-language list as the resume sub-prompts (no leveraged, utilized, seamlessly, passionate, results-driven, etc.).
+Tone: confident, specific, technical. Same banned-language list.
 
-### Step 10 — Final validation
-Run this checklist before declaring done. Fix any failure and re-validate. Skip checks for files not generated.
+### Step 10 — Validate (fix + re-check any failure; skip checks for ungenerated files)
 
-| Check | Pass condition |
+| Check | Pass |
 |---|---|
-| File count | Only requested files exist; no PDFs, no intermediate files |
-| Macros intact | All `\section`, `\resume*`, `\color{*}`, `\newcommand` macros from templates preserved verbatim |
+| File count | Only requested files; no PDFs/scratch |
+| Macros intact | All `\section`, `\resume*`, `\color{*}`, `\newcommand` verbatim |
 | Source-grounded | Every metric traceable to `Work Experience.json` or `profile_projects.md` |
-| JD title quoted | Exact role title + company appear in Summary (and cover letter intro if generated) |
-| Group rule | Two selected projects are from different groups (per `resume_project_prompt.md`) |
-| Role slice | Project bullets emphasize the active slice; de-emphasize items absent |
-| Verb uniqueness | Across Projects + Experience, every bullet opens with a distinct verb |
-| No duplication | No bullet appears in both Projects and Experience |
-| No banned language | Zero AI tells, zero filler, zero passive voice anywhere |
-| Skills sourced | Every skill in Technical Skills exists in `Skills.json` |
-| Page discipline | Resume fits one page (verify section density — match template's existing line counts) |
+| JD title quoted | Exact role + company in Summary (and cover intro if generated) |
+| Group rule | 2 projects from different groups |
+| Role slice | Bullets emphasize active slice; de-emphasize items absent |
+| Verb uniqueness | Every Projects+Experience bullet opens with a distinct verb |
+| No duplication | No bullet in both Projects and Experience |
+| Banned language | Zero AI tells/filler/passive anywhere |
+| Skills sourced | Every skill exists in `Skills.json` |
+| Page discipline | Resume fits one page (match template line density) |
 
 ### Step 11 — Humanize
-After validation passes, invoke the `humanizer` skill on generated files only. This strips em-dashes and other AI-pattern artifacts to make output read as human-written. Run humanizer before declaring done.
-
----
+After validation, invoke the `humanizer` skill on generated files only (strips em-dashes + AI artifacts). Run before declaring done.
 
 ## HARD RULES
-
-- Never invent metrics. Numbers come from `Work Experience.json` or `profile_projects.md` only.
-- Never invent skills, tech, or projects. Sources are `Skills.json` and `profile_projects.md` only.
-- Never modify files under `template/` or `user_data/`.
-- Never emit PDFs or run `pdflatex` — the user compiles.
-- Never deliver more than two files. If you wrote scratch notes, delete them before finishing.
-- If JD is missing or empty: stop and ask. Do not guess a role.
-
----
+- Never invent metrics, skills, tech, or projects. Sources: `Work Experience.json`, `profile_projects.md`, `Skills.json` only.
+- Never modify `template/` or `user_data/`. Never emit PDFs. Never deliver more than two files.
+- JD missing/empty → stop and ask.
 
 ## RUNTIME INPUT
-
 ### TARGET ROLE:
 [role title + company]
-
 ### JOB DESCRIPTION:
 [paste JD here]

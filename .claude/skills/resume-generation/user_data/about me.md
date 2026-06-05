@@ -18,7 +18,7 @@ Beyond code: conducted React.js training sessions for colleagues. Stepped up as 
 
 ---
 
-### Digiphins Pvt Ltd — Full Stack Developer / Software Engineer
+### Digiphins Pvt Ltd — Full Stack Developer / Forward Deployed Software Engineer
 
 Built a microservices-based Candidate Onboarding Platform with authentication, preference management, and real-time progress tracking — used by clients including Swiggy, Zomato, and Dunzo (30% operational visibility improvement).
 
